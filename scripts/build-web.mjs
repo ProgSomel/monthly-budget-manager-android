@@ -6,7 +6,7 @@
 // Env:
 //   API_BASE_URL   public backend URL (required for release builds)
 //   FRONTEND_DIR   path to the website's frontend (default ../monthly-budget-manager/frontend)
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,4 +62,20 @@ run("npx next build", { NEXT_PUBLIC_API_BASE_URL: apiBase, NEXT_TELEMETRY_DISABL
 
 rmSync(www, { recursive: true, force: true });
 cpSync(join(stage, "out"), www, { recursive: true });
+
+// Android-only: a tiny script that reports the web UI's light/dark theme to
+// the native AppTheme plugin so the system bars match. Added to every page.
+cpSync(join(root, "scripts", "app-theme.js"), join(www, "app-theme.js"));
+const injectInto = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name);
+    if (entry.isDirectory()) injectInto(p);
+    else if (entry.name.endsWith(".html")) {
+      const html = readFileSync(p, "utf8");
+      if (!html.includes("</head>")) throw new Error(`No </head> in ${p}`);
+      writeFileSync(p, html.replace("</head>", '<script src="/app-theme.js"></script></head>'));
+    }
+  }
+};
+injectInto(www);
 console.log(`\nWeb bundle ready in www/ (API: ${apiBase})`);

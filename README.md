@@ -22,6 +22,9 @@ This repo doesn't contain the UI code. `npm run build:web` does the following:
 1. Copies `../monthly-budget-manager/frontend` into `.web/` (gitignored).
 2. Adds a static-export `next.config.js` and builds it with `API_BASE_URL` baked in.
 3. Copies the result into `www/`, which Capacitor bundles into the APK/AAB.
+4. Adds `scripts/app-theme.js` to every page. It tells the native `AppTheme`
+   plugin (`AppThemePlugin.java`) when the UI switches light/dark, so the
+   status and navigation bars match.
 
 The website repo is never modified. A change on the website appears in the app
 on the next build. The app serves its UI from `https://localhost` inside the
