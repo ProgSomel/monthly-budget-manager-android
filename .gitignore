@@ -14,3 +14,4 @@ android/app/release/
 *.jks
 *.keystore
 android/keystore.properties
+store/reviewer-account.txt
