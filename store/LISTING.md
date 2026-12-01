@@ -59,7 +59,7 @@ Budget Manager is a tracking tool. It doesn't connect to your bank, move money, 
 |---|---|
 | App icon (512×512) | `store/play-icon-512.png` |
 | Feature graphic (1024×500) | `store/feature-graphic-1024x500.png` |
-| Phone screenshots (2–8) | *still needed:* take from the app on a phone (login screen, month view, a bucket modal, lent/borrowed) |
+| Phone screenshots (2–8) | `store/screenshots/1-…6-….png` (1080×1920, upload in numbered order) |
 
 **Categorization** (Store settings)
 
@@ -84,8 +84,7 @@ https://monthly-budget-manager-weld.vercel.app/privacy
 **App access**: All or some functionality is restricted → add instructions:
 
 - Name: `Reviewer account`
-- Username: *a test account you create in the app*
-- Password: *its password*
+- Username / password: see `store/reviewer-account.txt` (gitignored; demo data already loaded)
 - Instructions: `Log in with the credentials above. All features are available after login; no other setup needed.`
 
 > Create this account in the app (or on the website) with an email you
@@ -160,7 +159,7 @@ hashes, as the privacy policy says.
 
 ## Before submitting
 
-- [ ] Phone screenshots uploaded (at least 2)
+- [ ] Phone screenshots uploaded (`store/screenshots/`, in numbered order)
 - [ ] Reviewer account created and filled in under App access
 - [ ] Support email set
 - [ ] `app-release.aab` uploaded to **Testing → Closed testing**
