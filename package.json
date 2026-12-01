@@ -8,7 +8,7 @@
     "sync": "npm run build:web && cap sync android",
     "open": "cap open android",
     "run": "npm run sync && cap run android",
-    "icons": "capacitor-assets generate --android",
+    "icons": "node scripts/make-icons.mjs && capacitor-assets generate --android --iconBackgroundColor \"#115e59\" --splashBackgroundColor \"#f5f5f4\" --splashBackgroundColorDark \"#1c1917\"",
     "apk:debug": "npm run sync && cd android && ./gradlew assembleDebug",
     "aab:release": "npm run sync && cd android && ./gradlew bundleRelease"
   },

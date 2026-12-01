@@ -1,91 +1,135 @@
 # Budget Manager — Android app
 
-Capacitor wrapper around the website in `../monthly-budget-manager`. The UI is
-**not** copied into this repo: `npm run build:web` copies
-`../monthly-budget-manager/frontend` into `.web/` (gitignored), builds a static
-export there, and puts the result in `www/`, which Capacitor bundles into the
-app. Website changes reach the app on the next build. The website repo is never
-modified.
+The Android version of [Monthly Budget Manager](https://github.com/ProgSomel/monthly-budget-manager),
+built with [Capacitor](https://capacitorjs.com). It's the same UI as the website
+([monthly-budget-manager-weld.vercel.app](https://monthly-budget-manager-weld.vercel.app)),
+packaged as a native app and talking to the same backend.
 
-App ID: `com.progsomel.budgetmanager` (permanent once published).
+<p>
+  <img src="store/screenshots/1-month-overview.png" width="180" alt="Month overview">
+  <img src="store/screenshots/2-transactions.png" width="180" alt="Transactions">
+  <img src="store/screenshots/3-spending-by-category.png" width="180" alt="Spending by category">
+  <img src="store/screenshots/5-lent-borrowed.png" width="180" alt="Lent and borrowed">
+</p>
 
-## Prerequisites
+- **App ID:** `com.progsomel.budgetmanager` (permanent once published)
+- **Min Android:** 8.0 (API 26), target API 37
 
-- Node 18+
-- JDK 21 and the Android SDK (`platforms;android-37`, `build-tools`, `platform-tools`)
-  with `JAVA_HOME` and `ANDROID_HOME` set
-- The backend deployed on a public **https** URL (see "Deploy the backend")
+## How it works
 
-## Everyday commands
+This repo doesn't contain the UI code. `npm run build:web` does the following:
 
-```bash
-cp .env.example .env          # set API_BASE_URL once
-npm install
-npm run sync                  # rebuild the web UI and copy it into android/
-npm run apk:debug             # → android/app/build/outputs/apk/debug/app-debug.apk
-npm run aab:release           # → android/app/build/outputs/bundle/release/app-release.aab
-npm run open                  # open in Android Studio (optional)
+1. Copies `../monthly-budget-manager/frontend` into `.web/` (gitignored).
+2. Adds a static-export `next.config.js` and builds it with `API_BASE_URL` baked in.
+3. Copies the result into `www/`, which Capacitor bundles into the APK/AAB.
+
+The website repo is never modified. A change on the website appears in the app
+on the next build. The app serves its UI from `https://localhost` inside the
+WebView, and the backend allows that origin through CORS.
+
+```
+monthly-budget-manager/            ← website + backend (sibling repo)
+monthly-budget-manager-android/    ← this repo
+├── android/                Native Android project (Gradle)
+├── assets/                 Source images for icons and splash screens
+├── scripts/build-web.mjs   Builds the website UI into www/
+├── scripts/make-icons.mjs  Renders icon, splash and store graphics
+├── store/                  Play listing text, icon, feature graphic, screenshots
+└── capacitor.config.json
 ```
 
-Before each Play upload, bump `versionCode` (and `versionName`) in
-`android/app/build.gradle`.
+## Setup
 
-## Deploy the backend (Render + MongoDB Atlas)
+You need:
 
-The app and website share one backend. `render.yaml` lives in the website repo.
+- Node 18+
+- JDK 21
+- The Android SDK: `platform-tools` and `platforms;android-37.0`. Gradle
+  downloads the build-tools it needs.
+- The website repo checked out next to this one
 
-1. **Atlas**: create a free M0 cluster at cloud.mongodb.com, add a database
-   user, allow network access from `0.0.0.0/0`, and copy the connection string
-   (`mongodb+srv://…/monthly-budget-manager`).
-2. **Render**: New → Blueprint → choose the `monthly-budget-manager` repo.
-   Enter `MONGODB_URI` (from Atlas) and `FRONTEND_ORIGIN` (your Vercel site
-   URL). `JWT_SECRET` is generated for you. The app's origin
-   (`https://localhost`) is always allowed by the server.
-3. Check that `https://<service>.onrender.com/api/health` returns `{"ok":true}`.
-4. Put that URL in `.env` as `API_BASE_URL`, and also set
-   `NEXT_PUBLIC_API_BASE_URL` on Vercel so the website uses it.
+On macOS with Homebrew:
 
-The free Render plan sleeps when idle, so the first request after a while can
-take about 30 seconds. Use a paid instance if that matters for a public app.
+```bash
+brew install openjdk@21
+brew install --cask android-commandlinetools
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+yes | sdkmanager --licenses && sdkmanager "platform-tools" "platforms;android-37.0"
+```
 
-## Signing key (one time, keep it safe)
+Then, in this folder:
+
+```bash
+git clone https://github.com/ProgSomel/monthly-budget-manager ../monthly-budget-manager
+cp .env.example .env              # API_BASE_URL = the deployed backend (https)
+echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+npm install
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run sync` | Rebuild the web UI and copy it into `android/` |
+| `npm run apk:debug` | Debug APK → `android/app/build/outputs/apk/debug/app-debug.apk` |
+| `npm run aab:release` | Signed Play bundle → `android/app/build/outputs/bundle/release/app-release.aab` |
+| `npm run run` | Build and launch on a connected device or emulator |
+| `npm run open` | Open the project in Android Studio |
+| `npm run icons` | Regenerate icons, splash screens and store graphics |
+
+Debug builds let you inspect the WebView at `chrome://inspect`.
+
+## Release signing
+
+Release builds are signed with an upload key that is **not** in this repo. Gradle
+reads it from `android/keystore.properties`:
+
+```properties
+storeFile=upload-key.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+To create a new key (only for a fresh app, since Play is tied to the existing one):
 
 ```bash
 cd android
 keytool -genkeypair -v -keystore upload-key.jks -alias upload \
   -keyalg RSA -keysize 2048 -validity 10000
-cat > keystore.properties <<EOF
-storeFile=upload-key.jks
-storePassword=YOUR_PASSWORD
-keyAlias=upload
-keyPassword=YOUR_PASSWORD
-EOF
 ```
 
-Both files are gitignored. Back them up somewhere safe: without this key you
-can't upload updates. Play App Signing lets you reset it, but only through
-Google support.
+`*.jks`, `keystore.properties`, `.env` and `store/reviewer-account.txt` are
+gitignored. Keep a backup of the key and its passwords: losing them means
+going through Google support to reset the upload key.
 
-## Publishing on Google Play
+## Publishing an update
 
-1. Register at play.google.com/console (one-time $25, identity verification).
-2. Create the app with name "Budget Manager", type App, Free.
-3. Fill in **App content**:
-   - Privacy policy URL (required, because the app collects email and password)
-   - Data safety: email (account management) and financial info (app
-     functionality), sent encrypted in transit, with a way for users to request
-     account deletion
-   - Account deletion: Play requires a way to delete an account, both in the
-     app and from a web link. The backend doesn't have this yet.
-   - Ads: none. Target audience: 18+. Content rating questionnaire.
-4. Store listing: short and full description, a 512×512 icon, a 1024×500
-   feature graphic, and at least 2 phone screenshots.
-5. **Testing → Closed testing**: upload `app-release.aab`. New personal
-   developer accounts must run a closed test with at least 12 testers for 14
-   continuous days before they can apply for production access.
-6. After that, promote the release to **Production** and submit for review.
+1. Bump `versionCode` (it must increase) and `versionName` in
+   `android/app/build.gradle`.
+2. Run `npm run aab:release`.
+3. In the Play Console, create a new release on the track you want and upload
+   `app-release.aab`.
 
-## App icon and splash
+Store listing text and the App content / Data safety answers are in
+[`store/LISTING.md`](store/LISTING.md).
 
-Put a 1024×1024 `assets/icon.png` (and optionally `assets/splash.png`) here,
-then run `npm run icons`.
+## Backend
+
+The app uses the website's Express + MongoDB backend, which is hosted on Render
+(`render.yaml` is in the website repo). The backend provides two things the app
+depends on:
+
+- **CORS:** it always allows `https://localhost`, the app's origin, in addition
+  to `FRONTEND_ORIGIN`.
+- **Account deletion:** `DELETE /api/auth/me` (password-confirmed), used by the
+  in-app *Delete account* screen and by the public
+  [deletion page](https://monthly-budget-manager-weld.vercel.app/account/delete)
+  that Google Play requires.
+
+The privacy policy is at
+[/privacy](https://monthly-budget-manager-weld.vercel.app/privacy).
+
+Render's free plan sleeps when idle, so the first request after a while (for
+example, logging in) can take about 30 seconds.
